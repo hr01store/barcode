@@ -51,7 +51,12 @@ input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
   <div class="grid">
     <div class="card">
       <label>كود المنتج (أرقام أو حروف إنجليزي)</label>
-      <input id="code" dir="ltr" placeholder="مثلاً: 01ST-1025" autocomplete="off">
+      <div style="display:flex;gap:8px"><input id="code" dir="ltr" placeholder="مثلاً: 01ST.0001" autocomplete="off" style="flex:1"><button type="button" class="btn" id="genBtn" style="width:auto;margin:0;padding:0 16px;white-space:nowrap">✨ ولّد كود</button></div>
+      <div class="row">
+        <div><label>بداية الكود</label><input id="prefix" dir="ltr" value="01ST" maxlength="10"></div>
+        <div><label>الرقم الجاي</label><input id="nextNo" type="number" min="1" dir="ltr" value="1"></div>
+      </div>
+      <p class="sub" id="genHint" style="margin-top:6px"></p>
       <div class="err" id="err"></div>
       <label>اسم المنتج (اختياري)</label>
       <input id="name" placeholder="مثلاً: سماعة بلوتوث">
@@ -61,8 +66,12 @@ input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
       </div>
       <div class="row">
         <div><label>مقاس الملصق</label><select id="size">
-          <option value="50x25">50 × 25 مم</option><option value="40x30">40 × 30 مم</option><option value="58x40">58 × 40 مم</option><option value="38x25">38 × 25 مم</option><option value="70x40">70 × 40 مم</option><option value="a4">ورقة A4 (ملصقات كتير)</option></select></div>
+          <option value="50x30" selected>50 × 30 مم</option><option value="60x40">60 × 40 مم</option><option value="50x25">50 × 25 مم</option><option value="40x30">40 × 30 مم</option><option value="58x40">58 × 40 مم</option><option value="38x25">38 × 25 مم</option><option value="70x40">70 × 40 مم</option><option value="custom">مقاس تاني…</option><option value="a4">ورقة A4 (ملصقات كتير)</option></select></div>
         <div><label>عدد النسخ</label><input id="copies" type="number" min="1" max="500" value="1" dir="ltr"></div>
+      </div>
+      <div class="row" id="customRow" style="display:none">
+        <div><label>العرض (مم)</label><input id="cw" type="number" min="20" max="120" value="50" dir="ltr"></div>
+        <div><label>الطول (مم)</label><input id="ch" type="number" min="15" max="120" value="30" dir="ltr"></div>
       </div>
       <label class="chk"><input type="checkbox" id="showCode" checked> اكتب الكود تحت الباركود</label>
       <button class="btn" id="printBtn">🖨 طباعة</button>
@@ -93,7 +102,7 @@ function svgFor(t,hmm,wmm){
 }
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function dims(){ var s=$('size').value; if(s==='a4') return {w:50,h:25,a4:true}; var p=s.split('x'); return {w:+p[0],h:+p[1]}; }
+function dims(){ var s=$('size').value; $('customRow').style.display=s==='custom'?'grid':'none'; if(s==='a4') return {w:50,h:25,a4:true}; if(s==='custom') return {w:Math.max(20,Math.min(120,+$('cw').value||50)),h:Math.max(15,Math.min(120,+$('ch').value||30))}; var p=s.split('x'); return {w:+p[0],h:+p[1]}; }
 function labelHTML(d){
   var code=$('code').value.trim(), name=$('name').value.trim(), pr=$('price').value.trim(), cur=$('cur').value;
   var lines=(name?1:0)+(pr?1:0)+($('showCode').checked?1:0);
@@ -110,7 +119,7 @@ function render(){
   try{ var d=dims(); $('preview').innerHTML=labelHTML(d); $('preview').firstChild.style.zoom=Math.min(3,260/(d.w*3.78)); return true; }
   catch(e){ $('err').textContent=e.message; $('preview').innerHTML=''; return false; }
 }
-['code','name','price','cur','size','showCode'].forEach(function(i){ $(i).addEventListener('input',render); $(i).addEventListener('change',render); });
+['code','name','price','cur','size','showCode','cw','ch'].forEach(function(i){ $(i).addEventListener('input',render); $(i).addEventListener('change',render); });
 $('printBtn').onclick=function(){
   if(!render()){ if(!$('code').value.trim()) $('err').textContent='اكتب كود المنتج الأول.'; return; }
   var d=dims(), n=Math.max(1,Math.min(500,parseInt($('copies').value)||1)), one=labelHTML(d), h='';
@@ -134,6 +143,15 @@ $('dlBtn').onclick=function(){
 };
 $('clrBtn').onclick=function(){ $('code').value='';$('name').value='';$('price').value='';$('copies').value=1; render(); $('code').focus(); };
 $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('printBtn').click(); });
+// ---- توليد كود تلقائي: بداية + نقطة + رقم 4 خانات (01ST.0001) ----
+function pfx(){ return ($('prefix').value.trim().replace(/[^A-Za-z0-9-]/g,'').toUpperCase())||'01ST'; }
+function fmt(n){ return pfx()+'.'+String(n).padStart(4,'0'); }
+function loadGen(){ try{ var g=JSON.parse(localStorage.getItem('bc_gen')||'{}'); if(g.prefix) $('prefix').value=g.prefix; if(g.next) $('nextNo').value=g.next; }catch(e){} hint(); }
+function saveGen(){ localStorage.setItem('bc_gen',JSON.stringify({prefix:pfx(),next:Math.max(1,parseInt($('nextNo').value)||1)})); hint(); }
+function hint(){ $('genHint').textContent='الكود الجاي هيبقى: '+fmt(Math.max(1,parseInt($('nextNo').value)||1)); }
+$('genBtn').onclick=function(){ var n=Math.max(1,parseInt($('nextNo').value)||1); $('code').value=fmt(n); $('nextNo').value=n+1; saveGen(); render(); };
+$('prefix').addEventListener('input',saveGen); $('nextNo').addEventListener('input',saveGen);
+loadGen();
 render();
 </script>
 </body>
