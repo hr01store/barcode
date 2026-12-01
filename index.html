@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 STORE | طباعة باركود</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--line:#e1e4f2;--text:#141a33;--muted:#646d8c;--brand:#5a4bf0;--brand2:#3b2fb8;--ok:#0fb57a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:980px;margin:0 auto;padding:18px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-weight:800}
+h1{font-size:22px;margin:0}h1 span{color:var(--brand)}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(40,44,90,.08)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#eef0f9;color:var(--text)}
+input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;margin-top:14px;font:inherit;font-weight:700;font-size:16px;padding:14px;border:0;border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));cursor:pointer}
+.btn.ghost{background:#eef0f9;color:var(--text);border:1px solid var(--line)}
+.err{color:#e23a5b;font-size:13px;min-height:18px;margin-top:6px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.chk input{width:auto}
+.prevBox{display:flex;justify-content:center;align-items:center;min-height:220px;background:repeating-conic-gradient(#f3f4fa 0 25%,#fff 0 50%) 0/16px 16px;border-radius:14px;padding:16px}
+.label{background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;border:1px dashed #c9cde0;padding:1.5mm}
+.label .nm{font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.label svg{display:block;max-width:100%}
+.label .cd{font-family:Consolas,"Courier New",monospace;letter-spacing:1px;line-height:1.1}
+.label .pr{font-weight:800;line-height:1.15}
+.credit{text-align:center;font-size:13px;font-weight:700;color:var(--brand);margin:18px 0 6px}
+.credit b{color:var(--ok)}
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  .wrap{display:none}
+  #printArea{display:block}
+  #printArea .label{border:0;page-break-after:always;break-after:page}
+  #printArea.sheet{display:flex;flex-wrap:wrap;gap:2mm}
+  #printArea.sheet .label{page-break-after:auto;break-after:auto;border:0.2mm dashed #bbb}
+}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">|||</div><div><h1 dir="ltr" style="text-align:right"><span>01</span> STORE</h1><p class="sub">اطبع باركود لأي منتج: الكود + اسم المنتج + السعر</p></div></header>
+  <div class="grid">
+    <div class="card">
+      <label>كود المنتج (أرقام أو حروف إنجليزي)</label>
+      <input id="code" dir="ltr" placeholder="مثلاً: 01ST-1025" autocomplete="off">
+      <div class="err" id="err"></div>
+      <label>اسم المنتج (اختياري)</label>
+      <input id="name" placeholder="مثلاً: سماعة بلوتوث">
+      <div class="row">
+        <div><label>السعر (اختياري)</label><input id="price" inputmode="decimal" dir="ltr" placeholder="250"></div>
+        <div><label>العملة</label><select id="cur"><option>ج.م</option><option>جنيه</option><option>ر.س</option><option>د.إ</option><option>$</option><option value="">من غير</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>مقاس الملصق</label><select id="size">
+          <option value="50x25">50 × 25 مم</option><option value="40x30">40 × 30 مم</option><option value="58x40">58 × 40 مم</option><option value="38x25">38 × 25 مم</option><option value="70x40">70 × 40 مم</option><option value="a4">ورقة A4 (ملصقات كتير)</option></select></div>
+        <div><label>عدد النسخ</label><input id="copies" type="number" min="1" max="500" value="1" dir="ltr"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="showCode" checked> اكتب الكود تحت الباركود</label>
+      <button class="btn" id="printBtn">🖨 طباعة</button>
+      <button class="btn ghost" id="dlBtn">⬇ نزّل الباركود صورة</button>
+      <button class="btn ghost" id="clrBtn">منتج جديد</button>
+    </div>
+    <div class="card">
+      <label style="margin-top:0">شكل الملصق</label>
+      <div class="prevBox"><div id="preview"></div></div>
+      <p class="sub" style="margin-top:10px">نوع الباركود: Code 128، بيتقري بأي قارئ باركود عادي. في صفحة الطباعة اختار طابعة الباركود، وخلي المقاس "Actual size / 100%".</p>
+    </div>
+  </div>
+  <div class="credit" dir="ltr">Created by <b>Mohamed Majd El-Din</b></div>
+</div>
+<div id="printArea"></div>
+<script>
+var P=["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100", "1100011101011"]
+;
+function enc128(t){ // Code 128 B
+  for(var i=0;i<t.length;i++){var c=t.charCodeAt(i); if(c<32||c>126) throw new Error('الكود لازم يكون أرقام أو حروف إنجليزي ورموز عادية بس (من غير عربي).');}
+  var v=[104],sum=104; for(var j=0;j<t.length;j++){var x=t.charCodeAt(j)-32; v.push(x); sum+=x*(j+1);} v.push(sum%103);
+  return v.map(function(k){return P[k]}).join('')+P[106];
+}
+function svgFor(t,hmm,wmm){
+  var bits=enc128(t), q=10, n=bits.length+q*2, rects='', x=q;
+  for(var i=0;i<bits.length;){ if(bits[i]==='1'){var s=i; while(bits[i]==='1')i++; rects+='<rect x="'+(q+s)+'" y="0" width="'+(i-s)+'" height="60"/>';} else i++; }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+n+' 60" preserveAspectRatio="none" style="width:'+wmm+'mm;height:'+hmm+'mm" shape-rendering="crispEdges"><rect width="'+n+'" height="60" fill="#fff"/><g fill="#000">'+rects+'</g></svg>';
+}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function dims(){ var s=$('size').value; if(s==='a4') return {w:50,h:25,a4:true}; var p=s.split('x'); return {w:+p[0],h:+p[1]}; }
+function labelHTML(d){
+  var code=$('code').value.trim(), name=$('name').value.trim(), pr=$('price').value.trim(), cur=$('cur').value;
+  var lines=(name?1:0)+(pr?1:0)+($('showCode').checked?1:0);
+  var fs=Math.max(2.2,Math.min(4,d.h/7)), bh=d.h-3-lines*fs*1.25; if(bh<6)bh=6;
+  return '<div class="label" style="width:'+d.w+'mm;height:'+d.h+'mm">'+
+    (name?'<div class="nm" style="font-size:'+fs+'mm">'+esc(name)+'</div>':'')+
+    svgFor(code,bh,d.w-4)+
+    ($('showCode').checked?'<div class="cd" dir="ltr" style="font-size:'+(fs*0.85)+'mm">'+esc(code)+'</div>':'')+
+    (pr?'<div class="pr" style="font-size:'+(fs*1.1)+'mm">'+esc(pr)+(cur?' '+esc(cur):'')+'</div>':'')+'</div>';
+}
+function render(){
+  var code=$('code').value.trim(); $('err').textContent='';
+  if(!code){ $('preview').innerHTML='<span class="sub">اكتب كود المنتج والباركود هيظهر هنا</span>'; return false; }
+  try{ var d=dims(); $('preview').innerHTML=labelHTML(d); $('preview').firstChild.style.zoom=Math.min(3,260/(d.w*3.78)); return true; }
+  catch(e){ $('err').textContent=e.message; $('preview').innerHTML=''; return false; }
+}
+['code','name','price','cur','size','showCode'].forEach(function(i){ $(i).addEventListener('input',render); $(i).addEventListener('change',render); });
+$('printBtn').onclick=function(){
+  if(!render()){ if(!$('code').value.trim()) $('err').textContent='اكتب كود المنتج الأول.'; return; }
+  var d=dims(), n=Math.max(1,Math.min(500,parseInt($('copies').value)||1)), one=labelHTML(d), h='';
+  for(var i=0;i<n;i++) h+=one;
+  var pa=$('printArea'); pa.innerHTML=h; pa.className=d.a4?'sheet':'';
+  $('pageStyle').textContent=d.a4?'@page{size:A4;margin:8mm}':'@page{size:'+d.w+'mm '+d.h+'mm;margin:0}';
+  setTimeout(function(){ window.print(); },150);
+};
+$('dlBtn').onclick=function(){
+  if(!render()) return;
+  var code=$('code').value.trim(), name=$('name').value.trim(), pr=$('price').value.trim(), cur=$('cur').value;
+  var bits=enc128(code), m=3, q=10, W=(bits.length+q*2)*m, top=name?60:20, bh=160, H=top+bh+($('showCode').checked?44:10)+(pr?50:0)+10;
+  var c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.fillStyle='#000'; g.textAlign='center';
+  if(name){ g.font='bold 34px Tahoma,sans-serif'; g.direction='rtl'; g.fillText(name,W/2,42); }
+  for(var i=0;i<bits.length;i++) if(bits[i]==='1') g.fillRect((q+i)*m,top,m,bh);
+  var y=top+bh;
+  if($('showCode').checked){ g.direction='ltr'; g.font='30px Consolas,monospace'; g.fillText(code,W/2,y+34); y+=44; }
+  if(pr){ g.direction='rtl'; g.font='bold 36px Tahoma,sans-serif'; g.fillText(pr+(cur?' '+cur:''),W/2,y+40); }
+  var a=document.createElement('a'); a.download='barcode-'+code.replace(/[^A-Za-z0-9_-]/g,'_')+'.png'; a.href=c.toDataURL('image/png'); a.click();
+};
+$('clrBtn').onclick=function(){ $('code').value='';$('name').value='';$('price').value='';$('copies').value=1; render(); $('code').focus(); };
+$('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('printBtn').click(); });
+render();
+</script>
+</body>
+</html>
