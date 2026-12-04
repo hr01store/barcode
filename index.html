@@ -27,6 +27,7 @@ input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
 .chk input{width:auto}
 .prevBox{display:flex;justify-content:center;align-items:center;min-height:220px;background:repeating-conic-gradient(#f3f4fa 0 25%,#fff 0 50%) 0/16px 16px;border-radius:14px;padding:16px}
 .label{background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;border:1px dashed #c9cde0;padding:1.5mm}
+.nsb{width:40px;height:40px;border-radius:12px;border:1px solid #ccc;background:transparent;color:inherit;font-size:22px;font-weight:700;cursor:pointer}
 .label .nm{font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .label svg{display:block;max-width:100%}
 .label .cd{font-family:Consolas,"Courier New",monospace;letter-spacing:1px;line-height:1.1}
@@ -60,6 +61,8 @@ input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
       <div class="err" id="err"></div>
       <label>اسم المنتج (اختياري)</label>
       <input id="name" placeholder="مثلاً: سماعة بلوتوث">
+      <label>حجم خط اسم المنتج: <b id="nsVal">100%</b></label>
+      <div style="display:flex;align-items:center;gap:10px"><button type="button" class="nsb" id="nsMinus">−</button><input id="nameSize" type="range" min="40" max="150" step="5" value="100" style="flex:1"><button type="button" class="nsb" id="nsPlus">+</button></div>
       <div class="row">
         <div><label>السعر (اختياري)</label><input id="price" inputmode="decimal" dir="ltr" placeholder="250"></div>
         <div><label>العملة</label><select id="cur"><option>EGP</option><option>ج.م</option><option>جنيه</option><option>ر.س</option><option>د.إ</option><option>$</option><option value="">من غير</option></select></div>
@@ -108,7 +111,7 @@ function labelHTML(d){
   var lines=(name?1:0)+(pr?1:0)+($('showCode').checked?1:0);
   var fs=Math.max(2.2,Math.min(4,d.h/7)), bh=d.h-3-lines*fs*1.25; if(bh<6)bh=6;
   return '<div class="label" style="width:'+d.w+'mm;height:'+d.h+'mm">'+
-    (name?'<div class="nm" style="font-size:'+fs+'mm">'+esc(name)+'</div>':'')+
+    (name?'<div class="nm" style="font-size:'+(fs*ns())+'mm">'+esc(name)+'</div>':'')+
     svgFor(code,bh,d.w-4)+
     ($('showCode').checked?'<div class="cd" dir="ltr" style="font-size:'+(fs*0.85)+'mm">'+esc(code)+'</div>':'')+
     (pr?'<div class="pr" dir="'+(/^[A-Za-z$]/.test(cur)?'ltr':'rtl')+'" style="font-size:'+(fs*1.1)+'mm">'+esc(pr)+(cur?' '+esc(cur):'')+'</div>':'')+'</div>';
@@ -119,6 +122,13 @@ function render(){
   try{ var d=dims(); $('preview').innerHTML=labelHTML(d); $('preview').firstChild.style.zoom=Math.min(3,260/(d.w*3.78)); return true; }
   catch(e){ $('err').textContent=e.message; $('preview').innerHTML=''; return false; }
 }
+function ns(){ return (+$('nameSize').value||100)/100; }
+function nsShow(){ $('nsVal').textContent=$('nameSize').value+'%'; try{localStorage.setItem('bc_ns',$('nameSize').value);}catch(e){} }
+try{ var _n=localStorage.getItem('bc_ns'); if(_n) $('nameSize').value=_n; }catch(e){}
+nsShow();
+$('nameSize').addEventListener('input',function(){nsShow();render();});
+$('nsMinus').onclick=function(){ $('nameSize').value=Math.max(40,+$('nameSize').value-5); nsShow(); render(); };
+$('nsPlus').onclick=function(){ $('nameSize').value=Math.min(150,+$('nameSize').value+5); nsShow(); render(); };
 ['code','name','price','cur','size','showCode','cw','ch'].forEach(function(i){ $(i).addEventListener('input',render); $(i).addEventListener('change',render); });
 $('printBtn').onclick=function(){
   if(!render()){ if(!$('code').value.trim()) $('err').textContent='اكتب كود المنتج الأول.'; return; }
@@ -134,7 +144,7 @@ $('dlBtn').onclick=function(){
   var bits=enc128(code), m=3, q=10, W=(bits.length+q*2)*m, top=name?60:20, bh=160, H=top+bh+($('showCode').checked?44:10)+(pr?50:0)+10;
   var c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
   g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.fillStyle='#000'; g.textAlign='center';
-  if(name){ g.font='bold 34px Tahoma,sans-serif'; g.direction='rtl'; g.fillText(name,W/2,42); }
+  if(name){ g.font='bold '+Math.round(34*ns())+'px Tahoma,sans-serif'; g.direction='rtl'; g.fillText(name,W/2,42); }
   for(var i=0;i<bits.length;i++) if(bits[i]==='1') g.fillRect((q+i)*m,top,m,bh);
   var y=top+bh;
   if($('showCode').checked){ g.direction='ltr'; g.font='30px Consolas,monospace'; g.fillText(code,W/2,y+34); y+=44; }
