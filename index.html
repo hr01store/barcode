@@ -62,7 +62,7 @@ input:focus,select:focus{outline:2px solid var(--brand);background:#fff}
       <input id="name" placeholder="مثلاً: سماعة بلوتوث">
       <div class="row">
         <div><label>السعر (اختياري)</label><input id="price" inputmode="decimal" dir="ltr" placeholder="250"></div>
-        <div><label>العملة</label><select id="cur"><option>ج.م</option><option>جنيه</option><option>ر.س</option><option>د.إ</option><option>$</option><option value="">من غير</option></select></div>
+        <div><label>العملة</label><select id="cur"><option>EGP</option><option>ج.م</option><option>جنيه</option><option>ر.س</option><option>د.إ</option><option>$</option><option value="">من غير</option></select></div>
       </div>
       <div class="row">
         <div><label>مقاس الملصق</label><select id="size">
@@ -111,7 +111,7 @@ function labelHTML(d){
     (name?'<div class="nm" style="font-size:'+fs+'mm">'+esc(name)+'</div>':'')+
     svgFor(code,bh,d.w-4)+
     ($('showCode').checked?'<div class="cd" dir="ltr" style="font-size:'+(fs*0.85)+'mm">'+esc(code)+'</div>':'')+
-    (pr?'<div class="pr" style="font-size:'+(fs*1.1)+'mm">'+esc(pr)+(cur?' '+esc(cur):'')+'</div>':'')+'</div>';
+    (pr?'<div class="pr" dir="'+(/^[A-Za-z$]/.test(cur)?'ltr':'rtl')+'" style="font-size:'+(fs*1.1)+'mm">'+esc(pr)+(cur?' '+esc(cur):'')+'</div>':'')+'</div>';
 }
 function render(){
   var code=$('code').value.trim(); $('err').textContent='';
@@ -138,7 +138,7 @@ $('dlBtn').onclick=function(){
   for(var i=0;i<bits.length;i++) if(bits[i]==='1') g.fillRect((q+i)*m,top,m,bh);
   var y=top+bh;
   if($('showCode').checked){ g.direction='ltr'; g.font='30px Consolas,monospace'; g.fillText(code,W/2,y+34); y+=44; }
-  if(pr){ g.direction='rtl'; g.font='bold 36px Tahoma,sans-serif'; g.fillText(pr+(cur?' '+cur:''),W/2,y+40); }
+  if(pr){ g.direction=/^[A-Za-z$]/.test(cur)?'ltr':'rtl'; g.font='bold 36px Tahoma,sans-serif'; g.fillText(pr+(cur?' '+cur:''),W/2,y+40); }
   var a=document.createElement('a'); a.download='barcode-'+code.replace(/[^A-Za-z0-9_-]/g,'_')+'.png'; a.href=c.toDataURL('image/png'); a.click();
 };
 $('clrBtn').onclick=function(){ $('code').value='';$('name').value='';$('price').value='';$('copies').value=1; render(); $('code').focus(); };
